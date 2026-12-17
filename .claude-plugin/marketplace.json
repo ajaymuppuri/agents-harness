@@ -1,0 +1,12 @@
+{
+  "name": "agents-harness",
+  "description": "Skills and agents for planning and building epics in any repo",
+  "owner": { "name": "Ajay Muppuri" },
+  "plugins": [
+    {
+      "name": "harness",
+      "source": "./plugins/harness",
+      "description": "Plan an epic with Claude, then build its issues with agents that implement and review"
+    }
+  ]
+}
