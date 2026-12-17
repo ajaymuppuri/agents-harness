@@ -1,0 +1,5 @@
+{
+  "name": "harness",
+  "description": "Plan an epic with Claude, then build its issues with agents that implement and review",
+  "author": { "name": "Ajay Muppuri" }
+}
