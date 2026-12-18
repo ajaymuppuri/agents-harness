@@ -4,7 +4,7 @@ A Claude Code plugin for planning work as a GitHub epic and building it with age
 
 | Command | What it does |
 |---|---|
-| `/harness:plan-epic <idea>` | Asks questions until the design is clear. Once you lock it and approve the list of issues, creates the epic and its sub-issues. |
+| `/harness:plan-epic <idea>` | Traces the idea through the code, asks questions until the design is clear, and checks it against a list (exact rules, every case has an outcome, nothing left out of the data model). The `design-reviewer` agent (Opus) then reviews it against the code before you see it as ready. Once you lock it and approve the list of issues, creates the epic and its sub-issues. Test cases and expected values go in the sub-issues, not the epic. |
 | `/harness:run-epic <epic number>` | Takes up to three unblocked issues. For each, the `implementer` agent (Sonnet) builds it in its own worktree and a draft PR opens. The `reviewer` agent (Opus) runs the code and the tests and reviews it in PR comments, and the implementer answers there. Add issue numbers to limit it to those: `/harness:run-epic 25 26`. |
 
 `/harness:run-epic` merges a PR itself only when the review approved it, nothing needed your decision, no review thread is open, and CI is green. Otherwise you review and merge.
@@ -68,6 +68,7 @@ plugins/harness/
   .claude-plugin/plugin.json        the plugin's name and description
   skills/plan-epic/SKILL.md
   skills/run-epic/SKILL.md
+  agents/design-reviewer.md
   agents/implementer.md
   agents/reviewer.md
 ```
