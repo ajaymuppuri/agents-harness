@@ -5,9 +5,23 @@ A Claude Code plugin for planning work as a GitHub epic and building it with age
 | Command | What it does |
 |---|---|
 | `/harness:plan-epic <idea>` | Asks questions until the design is clear. Once you lock it and approve the list of issues, creates the epic and its sub-issues. |
-| `/harness:run-epic <epic number>` | Takes up to three unblocked issues. For each, the `implementer` agent (Sonnet) builds it in its own worktree, the `reviewer` agent (Opus) checks it, and a PR is opened. Add issue numbers to limit it to those: `/harness:run-epic 25 26`. |
+| `/harness:run-epic <epic number>` | Takes up to three unblocked issues. For each, the `implementer` agent (Sonnet) builds it in its own worktree and a draft PR opens. The `reviewer` agent (Opus) runs the code and the tests and reviews it in PR comments, and the implementer answers there. Add issue numbers to limit it to those: `/harness:run-epic 25 26`. |
 
-`/harness:run-epic` merges a PR itself only when the review approved it, no question to you about that issue is open, and CI is green. Otherwise you review and merge.
+`/harness:run-epic` merges a PR itself only when the review approved it, nothing needed your decision, no review thread is open, and CI is green. Otherwise you review and merge.
+
+## How a PR is reviewed
+
+- **On the PR.** The reviewer posts a GitHub review with inline comments tagged `[must-fix]`, `[suggestion]` or `[design-question]`. The implementer replies in each thread: fixed in a commit, an answer, or why it disagrees.
+- **Who said what.** Everything posts from your GitHub account, so each agent comment starts with a hidden marker (`<!-- harness:reviewer round=<k> -->`, `<!-- harness:implementer -->`). A comment without one is yours, and the agents treat it as final.
+- **Approval** is the commit status `harness/review` on the PR's head, since an account can't approve its own PR. `success` means approved. A new commit has no status until the next round, so make it a required check on `main`.
+- **You break ties.** Each point gets one exchange. If the reviewer still disagrees after the implementer's answer, it posts `Decision needed (Ajay)` with both positions and labels the PR `needs-ajay`. You answer in the thread; you also merge every PR that needed you. There are at most two review rounds.
+- **What the reviewer shows.** Before deciding, it runs `make test` and the code (see "How to run it for review" below). Its review has a change map, a Mermaid diagram of the code paths the PR touches, a test table per file, and an acceptance-criteria table where each criterion points to a test or a `curl` transcript. The full report is committed as `.harness/reviews/issue-<n>/round-<k>.md`. Nothing new is installed for this.
+
+## Notes and how they're folded back in
+
+Each PR has `.harness/notes/issue-<n>.md`. The implementer and each reviewer append a section per round: what they tried, what they assumed, lines for you (`[for Ajay]`) and rules to adopt (`Proposed rule (repo):`, `Proposed rule (harness):`). The file starts with a `## Ajay` section where you write; both agents read it first, every round, and treat it as final. It merges into `main` with the code, as a log.
+
+At the end of a run, `/harness:run-epic` gathers the proposed rules: repo rules become one PR to that repo's `AGENTS.md`, and harness rules become one issue here. Once you merge the PR, the agents follow the rule from the next issue on.
 
 ## Install
 
@@ -26,6 +40,7 @@ Claude Code reads the plugin from your clone, so `git pull` or a local edit take
 - **`AGENTS.md`**, and a `CLAUDE.md` containing `@AGENTS.md` so Claude Code loads it.
 - **`make install` and `make test`**. `make test` runs lint and tests.
 - **CI** that runs `make test` on pull requests.
+- **`harness/review` as a required status check** on `main` (Settings → Branches), so a PR can't merge without an approved review of its head.
 
 `AGENTS.md` says what someone would get wrong in that repo if you didn't tell them. Two optional sections feed the harness:
 
@@ -35,9 +50,13 @@ Claude Code reads the plugin from your clone, so `git pull` or a local edit take
 
 ## When reviewing, also check
 - The expected values in tests are unchanged.
+
+## How to run it for review
+- `make run PORT=<free port>` starts the service. Check `curl -s "localhost:<port>/assign?experiment=pricing_button_text&visitor_id=visitor-1"`.
+- Also show the response for an unknown experiment and a missing visitor.
 ```
 
-`plan-epic` adds the first to its checklist, and `reviewer` adds the second to its checks. If working in a git worktree needs special options or ports, say so in `AGENTS.md` too.
+`plan-epic` adds the first to its checklist, and `reviewer` adds the second to its checks. The reviewer follows the third to run the code before it decides; without it, the review says the code wasn't run. If working in a git worktree needs special options or ports, say so in `AGENTS.md` too.
 
 `docs/DESIGN.md`, `docs/STRUCTURE.md`, `docs/ROADMAP.md` and `docs/adr/` are used if they exist.
 

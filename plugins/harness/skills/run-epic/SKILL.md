@@ -1,6 +1,6 @@
 ---
 name: run-epic
-description: Build the unblocked sub-issues of an epic in parallel. Sonnet implements each in its own worktree, Opus reviews, then a PR is opened and merged once review, open questions and CI are all clear.
+description: Build the unblocked sub-issues of an epic in parallel. Sonnet implements each in its own worktree, a draft PR opens, Opus runs the code and reviews it in PR comments, and the PR is merged once review, open questions and CI are all clear.
 argument-hint: <epic number> [issue numbers]
 disable-model-invocation: true
 ---
@@ -9,7 +9,9 @@ disable-model-invocation: true
 
 Arguments: $ARGUMENTS (the epic, then optionally the only issues to work on)
 
-You coordinate. The `harness:implementer` agent writes the code and the `harness:reviewer` agent checks it; you don't do either yourself. By running this, the user asks you to push branches and open PRs for these issues. It also asks you to merge each PR, but only when all of these hold (step 5): the last reviewer said `APPROVE`, no question to the user about that issue is unanswered, and CI is green on the PR's current head. Otherwise the user merges. **Never push to `main`, force-push, close an issue by hand, or merge any other PR.**
+You coordinate. The `harness:implementer` agent writes the code and answers review comments, and the `harness:reviewer` agent runs it and reviews it on the PR; you don't do either yourself. By running this, the user (Ajay) asks you to push branches and open PRs for these issues. It also asks you to merge each PR, but only when all of the conditions in step 6 hold. Otherwise Ajay merges. **Never push to `main`, force-push, close an issue by hand, or merge any other PR.**
+
+The whole conversation happens on the PR, and all of it posts from Ajay's GitHub account. So every agent comment starts with a hidden marker (`<!-- harness:reviewer round=<k> -->` or `<!-- harness:implementer -->`). **A PR comment without a marker is from Ajay**, and what he says is final. Approval is the commit status `harness/review` on the PR's head, set by the reviewer, because an account can't approve its own PR.
 
 ## 1. Pick the issues
 
@@ -33,49 +35,73 @@ Start one `harness:implementer` per issue, all in one message so they run in par
 
 It reports one of:
 
-- `DONE`: go to review.
-- `NEEDS DESIGN`: the issue is wrong or leaves something open. Don't decide it yourself. Ask the user, and let the other agents continue.
+- `DONE`: go to step 3.
+- `NEEDS DESIGN`: the issue is wrong or leaves something open. Don't decide it yourself. Ask Ajay, and let the other agents continue.
 - `BLOCKED`: it couldn't get `make test` to pass. Stop this issue and report it.
 
-## 3. Review, before any PR
+## 3. Open a draft PR
 
-Start a new `harness:reviewer` with the issue number, the epic number, the branch and the worktree's path.
-
-- `APPROVE`: go to step 4.
-- `CHANGES NEEDED`: send the findings to the implementer, then have a new reviewer check the branch again.
-
-After **two** rounds of fixes without approval, stop this issue and give the user the open findings.
-
-## 4. Open the PR
+The PR opens before the review, so that the review happens on it.
 
 ```bash
 git push -u origin <branch>
-gh pr create --base main --head <branch> --title "<type>: <what it does>" --body-file <file>
-gh pr checks <pr> --watch
+gh api repos/{owner}/{repo}/pulls -X POST -f base=main -f head=<branch> -f title="<type>: <what it does> (#<n>)" -F draft=true -F body=@<file>
+gh api repos/{owner}/{repo}/labels -f name=needs-ajay -f color=d93f0b -f description="An agent needs Ajay's decision" || true
 ```
 
-The description has `Closes #<n>` and `Part of #<epic>`, what changed, how it was tested, what wasn't tested, and the reviewer's summary.
+The description has `Closes #<n>` and `Part of #<epic>`, what changed, how it was tested, what wasn't tested, the `[for Ajay]` lines from the implementer's report, and a link to the notes file on the branch (`.harness/notes/issue-<n>.md`). A `## Review` section says that the review follows as PR comments.
 
-If CI fails, send the failing log to the implementer, have a reviewer check the new commits, then push. If it still fails after two attempts, stop and report. Before every later push, check that the PR is still open.
+## 4. Review on the PR
 
-## 5. Merge
+Each round, start a **new** `harness:reviewer` with the issue number, the epic number, the PR number, the branch, the worktree's path and the round number (1, then 2). It runs the tests and the code, commits its report under `.harness/reviews/`, pushes, posts a review with inline comments, and sets `harness/review` on the new head. It reports:
+
+- `APPROVE`: go to step 5.
+- `CHANGES NEEDED`: send the implementer the PR number to answer the review. It fixes, pushes and replies in each thread. Then start the next round's reviewer.
+- `NEEDS AJAY`: some point needs Ajay's call. Go to "When Ajay decides".
+
+**At most two rounds.** Each point gets one exchange: the reviewer raises it, the implementer fixes it or disagrees once, and the next reviewer either accepts or posts `Decision needed (Ajay)`. After round 2, anything open goes to Ajay that way, and nothing goes back and forth again.
+
+### When Ajay decides
+
+The reviewer has labelled the PR `needs-ajay`. Tell Ajay which threads need him, with links, and leave the issue. The other issues carry on.
+
+When Ajay has answered in the threads (a comment without a marker), and you run again: send the implementer the PR number to carry out his decisions, then start one reviewer round to check them. That round may only check that the code does what he decided, and catch what the fixes broke. **A PR that was labelled `needs-ajay` is always left for Ajay to merge**, even once it's approved.
+
+## 5. CI and ready for review
+
+Once the reviewer approved, mark the PR ready (`gh api graphql -f query='mutation{markPullRequestReadyForReview(input:{pullRequestId:"<node id>"}){pullRequest{isDraft}}}'`) and watch CI (`gh pr checks <pr> --watch`).
+
+If CI fails, send the failing log to the implementer, then have a new reviewer round check the new commits. If it still fails after two attempts, stop and report. Before every later push, check that the PR is still open.
+
+## 6. Merge
 
 Merge the PR yourself only when **all** of these hold:
 
-- the last `harness:reviewer` on the PR's current head said `APPROVE` (any commit after the approval, including your own, needs a new approving review);
-- no question you asked the user about this issue (a design question, `NEEDS DESIGN`, a decision card, an open finding you handed over) is still unanswered;
+- `harness/review` is `success` on the PR's current head (any commit after the approval, including your own, needs a new review round);
+- the PR never had the `needs-ajay` label, and no question you asked Ajay about this issue (`NEEDS DESIGN`, a decision card, an open finding you handed over) is unanswered;
+- no review thread is unresolved;
 - CI ran and is green on the PR's current head (no checks at all isn't green), and GitHub reports it mergeable with no conflicts.
 
-Then merge with a merge commit (`gh api -X PUT repos/{owner}/{repo}/pulls/<pr>/merge -f merge_method=merge`), the way the repo's history already does. If any condition fails, leave the PR open, say which one, and let the user merge. A PR that merged lets the next issue in the chain start.
+Then merge with a merge commit (`gh api -X PUT repos/{owner}/{repo}/pulls/<pr>/merge -f merge_method=merge`), the way the repo's history already does. If any condition fails, leave the PR open, say which one, and let Ajay merge. A PR that merged lets the next issue in the chain start.
 
-## 6. Report
+## 7. Fold the notes back in
 
-One line per issue: the PR, its CI result and whether you merged it, or why it stopped and what you need from the user. Say what the open PRs will unblock once merged, and that `/harness:run-epic <epic>` continues from there. If every sub-issue is closed, go through the epic's "Done when" list with the user instead.
+The notes files (`.harness/notes/issue-<n>.md`) merge into `main` with their PRs, as a log. At the end of every run, collect the `Proposed rule` lines from the notes of this run's PRs:
+
+- `Proposed rule (repo):` lines: open one PR on a branch `harness/rules-epic-<epic>` that adds them to this repo's `AGENTS.md`, in the section where each fits ("When reviewing, also check", "How to run it for review", and so on). Merge it only if Ajay says so.
+- `Proposed rule (harness):` lines: open one issue in `ajaymuppuri/agents-harness` listing them, each with a link to the notes file it came from.
+
+Skip both if there are none. Once merged, the agents read the new rules from `AGENTS.md` on the next issue.
+
+## 8. Report
+
+One line per issue: the PR, its review verdict, its CI result and whether you merged it, or why it stopped and what you need from Ajay. List the threads waiting on Ajay with links, the `[for Ajay]` lines from the notes, and the rules PR or issue from step 7. Say what the open PRs will unblock once merged, and that `/harness:run-epic <epic>` continues from there. If every sub-issue is closed, go through the epic's "Done when" list with Ajay instead.
 
 ## Picking up earlier work
 
 GitHub and the branches hold the state, so this can be run again at any time.
 
 - **A branch exists without a PR:** continue on it, don't start over.
+- **A PR is open:** read its threads, its `harness/review` status and its labels, and pick up where it stopped: answer the review, start the next round, or wait for Ajay. Count the reviewer rounds from the reports under `.harness/reviews/issue-<n>/`.
 - **An open PR conflicts with `main`:** have an implementer merge `origin/main` into the branch (no rebase), then review and push as above.
 - **The earlier agent can't be resumed:** start a new implementer on the same branch. Its old worktree still holds the branch (`git worktree list`). If that worktree is clean, remove it with `git worktree remove`; if it has uncommitted changes, ask the user.

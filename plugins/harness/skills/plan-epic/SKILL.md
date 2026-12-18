@@ -51,7 +51,7 @@ Split the design into sub-issues and show them as a list: title, one line of sco
 
 - Each is one small PR that leaves `main` working, with its own tests and docs.
 - If the repo keeps decision records and the design includes an architectural decision, the first one is the decision record (docs only).
-- If the repo has no `AGENTS.md`, `make install`, `make test` or CI yet, the first one adds them: `/harness:run-epic` relies on them.
+- If the repo has no `AGENTS.md` (with a "How to run it for review" section), `make install`, `make test` or CI yet, the first one adds them: `/harness:run-epic` relies on them.
 - Add a dependency only where the code needs it. Where two could run in parallel, keep them out of the same code files, and fix what they share in the design.
 - Say which ones can run in parallel.
 
