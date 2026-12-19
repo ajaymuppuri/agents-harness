@@ -13,7 +13,7 @@ A Claude Code plugin for planning work as a GitHub epic and building it with age
 
 - **On the PR.** The reviewer posts a GitHub review with inline comments tagged `[must-fix]`, `[suggestion]` or `[design-question]`. The implementer replies in each thread: fixed in a commit, an answer, or why it disagrees.
 - **Who said what.** Everything posts from your GitHub account, so each agent comment starts with a hidden marker (`<!-- harness:reviewer round=<k> -->`, `<!-- harness:implementer -->`). A comment without one is yours, and the agents treat it as final.
-- **Approval** is the commit status `harness/review` on the PR's head, since an account can't approve its own PR. `success` means approved. A new commit has no status until the next round, so make it a required check on `main`.
+- **Approval** is the commit status `harness/review` on the PR's head, since an account can't approve its own PR. The reviewer writes its verdict into its review's first line (`<!-- harness:reviewer round=<k> verdict=approve|changes-needed|needs-ajay must-fix=<n> -->`), and the repo's `harness-review` workflow turns that into the status: `pending` on every new commit, then `success` or `failure` once that commit is reviewed. The workflow sets it, not the agent, because cloud sessions can't write statuses. To approve a PR yourself, post a review whose first line is `<!-- harness:reviewer verdict=approve -->`.
 - **You break ties.** Each point gets one exchange. If the reviewer still disagrees after the implementer's answer, it posts `Decision needed (Ajay)` with both positions and labels the PR `needs-ajay`. You answer in the thread; you also merge every PR that needed you. There are at most two review rounds.
 - **What the reviewer shows.** Before deciding, it runs `make test` and the code (see "How to run it for review" below). Its review has a change map, a Mermaid diagram of the code paths the PR touches, a test table per file, and an acceptance-criteria table where each criterion points to a test or a `curl` transcript. The full report is committed as `.harness/reviews/issue-<n>/round-<k>.md`. Nothing new is installed for this.
 
@@ -40,7 +40,8 @@ Claude Code reads the plugin from your clone, so `git pull` or a local edit take
 - **`AGENTS.md`**, and a `CLAUDE.md` containing `@AGENTS.md` so Claude Code loads it.
 - **`make install` and `make test`**. `make test` runs lint and tests.
 - **CI** that runs `make test` on pull requests.
-- **`harness/review` as a required status check** on `main` (Settings → Branches), so a PR can't merge without an approved review of its head.
+- **`.github/workflows/harness-review.yml`**, copied from [`plugins/harness/workflows/harness-review.yml`](plugins/harness/workflows/harness-review.yml). It sets `harness/review` from the reviewer's verdict.
+- **`harness/review` as a required status check** on `main` (Settings → Rules), with its source left as "any source", since GitHub Actions sets it. A PR can't merge without an approved review of its head. Name CI checks by their job name (`test`), not the workflow's.
 
 `AGENTS.md` says what someone would get wrong in that repo if you didn't tell them. Two optional sections feed the harness:
 
@@ -71,6 +72,7 @@ plugins/harness/
   agents/design-reviewer.md
   agents/implementer.md
   agents/reviewer.md
+  workflows/harness-review.yml       copy into each repo: sets harness/review
 ```
 
 ## Change it

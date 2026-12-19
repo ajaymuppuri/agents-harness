@@ -11,7 +11,7 @@ Arguments: $ARGUMENTS (the epic, then optionally the only issues to work on)
 
 You coordinate. The `harness:implementer` agent writes the code and answers review comments, and the `harness:reviewer` agent runs it and reviews it on the PR; you don't do either yourself. By running this, the user (Ajay) asks you to push branches and open PRs for these issues. It also asks you to merge each PR, but only when all of the conditions in step 6 hold. Otherwise Ajay merges. **Never push to `main`, force-push, close an issue by hand, or merge any other PR.**
 
-The whole conversation happens on the PR, and all of it posts from Ajay's GitHub account. So every agent comment starts with a hidden marker (`<!-- harness:reviewer round=<k> -->` or `<!-- harness:implementer -->`). **A PR comment without a marker is from Ajay**, and what he says is final. Approval is the commit status `harness/review` on the PR's head, set by the reviewer, because an account can't approve its own PR.
+The whole conversation happens on the PR, and all of it posts from Ajay's GitHub account. So every agent comment starts with a hidden marker (`<!-- harness:reviewer round=<k> -->` or `<!-- harness:implementer -->`). **A PR comment without a marker is from Ajay**, and what he says is final. Approval is the commit status `harness/review` on the PR's head, because an account can't approve its own PR. The repo's `harness-review` workflow sets it from the verdict in the reviewer's review marker: pending on each new commit, then success or failure once that commit is reviewed.
 
 ## 1. Pick the issues
 
@@ -20,6 +20,8 @@ git fetch origin main
 gh api "repos/{owner}/{repo}/issues/<epic>/sub_issues" --paginate --jq '.[] | "#\(.number) \(.state) \(.title)"'
 gh pr list --state open --json number,title,headRefName,body,mergeable
 ```
+
+Check that the repo has `.github/workflows/harness-review.yml` on `main`. If it doesn't, stop and tell the user to copy it from `plugins/harness/workflows/` in agents-harness: without it no PR can get an approval.
 
 Read the epic and every open sub-issue in full. An issue is ready when:
 
@@ -53,7 +55,7 @@ The description has `Closes #<n>` and `Part of #<epic>`, what changed, how it wa
 
 ## 4. Review on the PR
 
-Each round, start a **new** `harness:reviewer` with the issue number, the epic number, the PR number, the branch, the worktree's path and the round number (1, then 2). It runs the tests and the code, commits its report under `.harness/reviews/`, pushes, posts a review with inline comments, and sets `harness/review` on the new head. It reports:
+Each round, start a **new** `harness:reviewer` with the issue number, the epic number, the PR number, the branch, the worktree's path and the round number (1, then 2). It runs the tests and the code, commits its report under `.harness/reviews/`, pushes, and posts a review with inline comments whose verdict the workflow turns into `harness/review` on the new head. It reports:
 
 - `APPROVE`: go to step 5.
 - `CHANGES NEEDED`: send the implementer the PR number to answer the review. It fixes, pushes and replies in each thread. Then start the next round's reviewer.
