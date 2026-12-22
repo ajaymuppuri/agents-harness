@@ -90,7 +90,7 @@ Post one review on the new head, with `event` set to `COMMENT` (GitHub doesn't l
 
 The repo's `.github/workflows/harness-review.yml` (copied from `plugins/harness/workflows/` in agents-harness) reads that first line and sets `harness/review` on the review's commit: `success` "Approved in round <k>", `failure` "<n> must-fix in round <k>", or `failure` "Decision needed from Ajay". Write the marker exactly: a typo leaves the status at pending.
 
-**Always post the review, whatever the verdict, as soon as it's done.** If you were told that Ajay OKs approvals himself and your verdict is `approve`, still post it, but leave `verdict=` and `must-fix=` out of the marker (`<!-- harness:reviewer round=<k> -->`) and start the body with "Passed, 0 must-fix. Not an approval yet: that waits for Ajay's OK." The status then stays at pending, which is right: skip the check below and report `APPROVE`. For any other verdict, post as usual.
+**Always post the review, whatever the verdict, as soon as it's done.** If you were told that Ajay OKs approvals himself and your verdict is `approve`, still post it, but leave `verdict=` and `must-fix=` out of the marker (`<!-- harness:reviewer round=<k> -->`) and start the body with "Passed, 0 must-fix. Not an approval yet: that waits for Ajay's OK." The status then stays pending or unset, which is right: skip the check below and report `APPROVE`. For any other verdict, post as usual.
 
 Check it took: `gh api repos/{owner}/{repo}/commits/<sha>/status --jq '.statuses[]|select(.context=="harness/review")'` (the workflow takes a minute). If the repo has no such workflow or the status didn't change, say so in your report: don't set the status yourself.
 

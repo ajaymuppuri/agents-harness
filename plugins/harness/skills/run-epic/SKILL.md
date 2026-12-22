@@ -67,7 +67,7 @@ Each round, start a **new** `harness:reviewer` with the issue number, the epic n
 
 Only if Ajay, the project's instructions or the repo's `AGENTS.md` say so. Tell each reviewer. **Every review is still posted on the PR as soon as it's done**; only the approval waits:
 
-1. A passing review is posted without a verdict in its marker, so `harness/review` stays pending.
+1. A passing review is posted without a verdict in its marker, so `harness/review` stays pending or unset, and the PR can't merge on it.
 2. Ask Ajay to approve that PR, with a link to the review. His OK covers that PR only, unless he says otherwise.
 3. Once he says OK, and the head is still the reviewed one, post a review on it whose first line is `<!-- harness:reviewer round=<k> verdict=approve must-fix=0 -->`, followed by "Approved with Ajay's OK" and a link to the review. The workflow then sets `harness/review` to success.
 
