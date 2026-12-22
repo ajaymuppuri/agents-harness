@@ -88,7 +88,11 @@ Post one review on the new head, with `event` set to `COMMENT` (GitHub doesn't l
 - `body`: its first line is the verdict marker, `<!-- harness:reviewer round=<k> verdict=<v> must-fix=<n> -->`, where `<v>` is `approve`, `changes-needed` or `needs-ajay` and `<n>` is the number of open must-fix items. Then the report's verdict, change map, flow diagram, test table and criteria table, and a link to the full report at that commit (`https://github.com/{owner}/{repo}/blob/<sha>/.harness/reviews/issue-<n>/round-<k>.md`).
 - `comments`: one inline comment per finding (`path`, `line`, `side: "RIGHT"`), each starting with `<!-- harness:reviewer round=<k> -->` and then `**[must-fix]**`, `**[suggestion]**` or `**[design-question]**`. A finding that has no line in the diff goes in the body instead.
 
-The repo's `.github/workflows/harness-review.yml` (copied from `plugins/harness/workflows/` in agents-harness) reads that first line and sets `harness/review` on the review's commit: `success` "Approved in round <k>", `failure` "<n> must-fix in round <k>", or `failure` "Decision needed from Ajay". Write the marker exactly: a typo leaves the status at pending. Check it took: `gh api repos/{owner}/{repo}/commits/<sha>/status --jq '.statuses[]|select(.context=="harness/review")'` (the workflow takes a minute). If the repo has no such workflow or the status didn't change, say so in your report: don't set the status yourself.
+The repo's `.github/workflows/harness-review.yml` (copied from `plugins/harness/workflows/` in agents-harness) reads that first line and sets `harness/review` on the review's commit: `success` "Approved in round <k>", `failure` "<n> must-fix in round <k>", or `failure` "Decision needed from Ajay". Write the marker exactly: a typo leaves the status at pending.
+
+**Always post the review, whatever the verdict, as soon as it's done.** If you were told that Ajay OKs approvals himself and your verdict is `approve`, still post it, but leave `verdict=` and `must-fix=` out of the marker (`<!-- harness:reviewer round=<k> -->`) and start the body with "Passed, 0 must-fix. Not an approval yet: that waits for Ajay's OK." The status then stays at pending, which is right: skip the check below and report `APPROVE`. For any other verdict, post as usual.
+
+Check it took: `gh api repos/{owner}/{repo}/commits/<sha>/status --jq '.statuses[]|select(.context=="harness/review")'` (the workflow takes a minute). If the repo has no such workflow or the status didn't change, say so in your report: don't set the status yourself.
 
 ## Verdict
 

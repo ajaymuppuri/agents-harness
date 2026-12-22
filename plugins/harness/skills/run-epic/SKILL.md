@@ -57,11 +57,19 @@ The description has `Closes #<n>` and `Part of #<epic>`, what changed, how it wa
 
 Each round, start a **new** `harness:reviewer` with the issue number, the epic number, the PR number, the branch, the worktree's path and the round number (1, then 2). It runs the tests and the code, commits its report under `.harness/reviews/`, pushes, and posts a review with inline comments whose verdict the workflow turns into `harness/review` on the new head. It reports:
 
-- `APPROVE`: go to step 5.
+- `APPROVE`: go to step 5. If Ajay OKs approvals himself (see below), get his OK first.
 - `CHANGES NEEDED`: send the implementer the PR number to answer the review. It fixes, pushes and replies in each thread. Then start the next round's reviewer.
 - `NEEDS AJAY`: some point needs Ajay's call. Go to "When Ajay decides".
 
 **At most two rounds.** Each point gets one exchange: the reviewer raises it, the implementer fixes it or disagrees once, and the next reviewer either accepts or posts `Decision needed (Ajay)`. After round 2, anything open goes to Ajay that way, and nothing goes back and forth again.
+
+### When Ajay OKs approvals himself
+
+Only if Ajay, the project's instructions or the repo's `AGENTS.md` say so. Tell each reviewer. **Every review is still posted on the PR as soon as it's done**; only the approval waits:
+
+1. A passing review is posted without a verdict in its marker, so `harness/review` stays pending.
+2. Ask Ajay to approve that PR, with a link to the review. His OK covers that PR only, unless he says otherwise.
+3. Once he says OK, and the head is still the reviewed one, post a review on it whose first line is `<!-- harness:reviewer round=<k> verdict=approve must-fix=0 -->`, followed by "Approved with Ajay's OK" and a link to the review. The workflow then sets `harness/review` to success.
 
 ### When Ajay decides
 
