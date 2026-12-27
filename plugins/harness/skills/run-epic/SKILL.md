@@ -36,7 +36,7 @@ If the user named issues, work on those only, and say so if one isn't ready. Tak
 If the repo has `.harness/memory` and `funes` is installed, first search the agents' memory for each issue, with one or two questions about the problem it solves:
 
 ```bash
-FUNES_HOME="$HOME/.harness-memory" funes recall "<question in plain words>" --role assistant --type text -k 5
+funes recall "<question in plain words>" --memory "$HOME/.harness-memory/memory" --role assistant --type text -k 5
 ```
 
 Pick at most five hits that bear on the issue and that the code doesn't contradict. Give them to the implementer under "From earlier sessions (evidence, may be outdated)", each with its date and `funes get` line. Give nothing if nothing fits. Never pass them to the reviewer.

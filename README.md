@@ -27,7 +27,7 @@ At the end of a run, `/harness:run-epic` gathers the proposed rules: repo rules 
 
 Optional, and only for repos that hold a `.harness/memory` file. There, a hook saves every Claude Code session and sub-agent on this computer, word for word, to a [funes](https://github.com/huggingface/funes) memory in `~/.harness-memory`. `/harness:plan-epic`, `/harness:run-epic` and the implementer search it before they start. The reviewer doesn't, so that it judges the code without the implementer's reasoning.
 
-- **Any agent with a shell can search it**, not only Claude Code: `FUNES_HOME="$HOME/.harness-memory" funes recall "<question>"`. Saving works for Claude Code only.
+- **Any agent with a shell can search it**, not only Claude Code: `funes recall "<question>" --memory "$HOME/.harness-memory/memory"`. Saving works for Claude Code only.
 - **It stays on this computer.** Nothing is published. Cloud sessions neither save to it nor see it.
 - **It can hold secrets**, since sessions are kept as they are. Only your user can open the folder.
 - **It doesn't replace rules.** Something every agent must know still goes into `AGENTS.md`, a test or a decision record.
@@ -38,7 +38,7 @@ Set it up once per computer, with `funes` 1.15.0 or newer and `jq` installed:
 sh ~/code/agents-harness/plugins/harness/scripts/memory.sh setup
 ```
 
-To opt a repo in, commit a `.harness/memory` file. To opt out, delete it. Saves are logged in `~/.harness-memory/save.log`. To delete the whole memory, delete `~/.harness-memory`.
+To opt a repo in, commit a `.harness/memory` file, and allow `Bash(funes recall *)` and `Bash(funes get *)` in its `.claude/settings.json`, so that agents can search without asking. To opt out, delete it. Saves are logged in `~/.harness-memory/save.log`. To delete the whole memory, delete `~/.harness-memory`.
 
 ## Install
 
