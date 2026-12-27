@@ -18,6 +18,8 @@ This skill selects Opus for this turn only. Planning takes several, so if the se
 
 Read `AGENTS.md`, the README, the code the idea touches and, where they exist, `docs/DESIGN.md`, `docs/STRUCTURE.md`, `docs/ROADMAP.md` and the decision records in `docs/adr/`. Check the open issues (`gh issue list`) for overlap. If no idea was given, ask for it.
 
+If the repo has `.harness/memory` and `funes` is installed, also search the agents' memory for what was tried or decided before: `funes recall "<question>" --memory "$HOME/.harness-memory/memory" --role assistant --type text -k 5`. A hit is evidence, not a decision: the code, `AGENTS.md` and the decision records win.
+
 Docs say how the repo is meant to work; the code says how it does. Before you propose anything, **trace** it through the code:
 
 - For every table, file, folder, command, endpoint or setting the idea adds or changes, follow it through the code that already runs: what creates it, reads it, writes it, lists it, deletes it.

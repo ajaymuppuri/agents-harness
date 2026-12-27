@@ -33,6 +33,14 @@ If the user named issues, work on those only, and say so if one isn't ready. Tak
 
 ## 2. Implement
 
+If the repo has `.harness/memory` and `funes` is installed, first search the agents' memory for each issue, with one or two questions about the problem it solves:
+
+```bash
+funes recall "<question in plain words>" --memory "$HOME/.harness-memory/memory" --role assistant --type text -k 5
+```
+
+Pick at most five hits that bear on the issue and that the code doesn't contradict. Give them to the implementer under "From earlier sessions (evidence, may be outdated)", each with its date and `funes get` line. Give nothing if nothing fits. Never pass them to the reviewer.
+
 Start one `harness:implementer` per issue, all in one message so they run in parallel. Give each the issue number, the epic number and the branch name `build/issue-<n>-<short-name>`. Keep each agent's ID: fixes go back to the same agent with SendMessage, so it keeps its worktree and what it learned.
 
 It reports one of:
@@ -93,11 +101,13 @@ The notes files (`.harness/notes/issue-<n>.md`) merge into `main` with their PRs
 - `Proposed rule (repo):` lines: open one PR on a branch `harness/rules-epic-<epic>` that adds them to this repo's `AGENTS.md`, in the section where each fits ("When reviewing, also check", "How to run it for review", and so on). Merge it only if Ajay says so.
 - `Proposed rule (harness):` lines: open one issue in `ajaymuppuri/agents-harness` listing them, each with a link to the notes file it came from.
 
+If the agents' memory was searched, also look for a problem that came up in two or more issues, in this run's reviews and in the memory. Propose a rule for it the same way, even if no agent did.
+
 Skip both if there are none. Once merged, the agents read the new rules from `AGENTS.md` on the next issue.
 
 ## 8. Report
 
-One line per issue: the PR, its review verdict, its CI result and whether you merged it, or why it stopped and what you need from Ajay. List the threads waiting on Ajay with links, the `[for Ajay]` lines from the notes, and the rules PR or issue from step 7. Say what the open PRs will unblock once merged, and that `/harness:run-epic <epic>` continues from there. If every sub-issue is closed, go through the epic's "Done when" list with Ajay instead.
+One line per issue: the PR, its review verdict, its CI result and whether you merged it, or why it stopped and what you need from Ajay. List the threads waiting on Ajay with links, the `[for Ajay]` lines from the notes, the rules PR or issue from step 7, and the `Memory:` lines, so Ajay sees whether the memory helped. Say what the open PRs will unblock once merged, and that `/harness:run-epic <epic>` continues from there. If every sub-issue is closed, go through the epic's "Done when" list with Ajay instead.
 
 ## Picking up earlier work
 
