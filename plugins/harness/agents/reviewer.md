@@ -45,6 +45,8 @@ In this order:
 - **Does it follow the design and `AGENTS.md`?** Check the epic's decisions, every rule that applies, and everything under "When reviewing".
 - **Did the docs move with the code**, as the issue and `AGENTS.md` ask?
 
+Don't search the agents' memory (`funes`), even if the notes mention it: it holds the implementer's own reasoning, and you check the code without it.
+
 Files under `.harness/` are the agents' notes and reports. They aren't part of the change you review.
 
 A finding is something real you can point at: file and line, what goes wrong and when, and what would fix it. Leave out style that `make lint` accepts and matters of taste. Each finding has one kind:

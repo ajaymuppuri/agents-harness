@@ -1,0 +1,11 @@
+{
+  "description": "Save each turn to the local agent memory, only in repos that hold .harness/memory",
+  "hooks": {
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/memory.sh\" hook", "timeout": 15 }] }
+    ],
+    "SubagentStop": [
+      { "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/memory.sh\" hook", "timeout": 15 }] }
+    ]
+  }
+}

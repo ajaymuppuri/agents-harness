@@ -23,6 +23,23 @@ Each PR has `.harness/notes/issue-<n>.md`. The implementer and each reviewer app
 
 At the end of a run, `/harness:run-epic` gathers the proposed rules: repo rules become one PR to that repo's `AGENTS.md`, and harness rules become one issue here. Once you merge the PR, the agents follow the rule from the next issue on.
 
+## The agents' memory
+
+Optional, and only for repos that hold a `.harness/memory` file. There, a hook saves every Claude Code session and sub-agent on this computer, word for word, to a [funes](https://github.com/huggingface/funes) memory in `~/.harness-memory`. `/harness:plan-epic`, `/harness:run-epic` and the implementer search it before they start. The reviewer doesn't, so that it judges the code without the implementer's reasoning.
+
+- **Any agent with a shell can search it**, not only Claude Code: `FUNES_HOME="$HOME/.harness-memory" funes recall "<question>"`. Saving works for Claude Code only.
+- **It stays on this computer.** Nothing is published. Cloud sessions neither save to it nor see it.
+- **It can hold secrets**, since sessions are kept as they are. Only your user can open the folder.
+- **It doesn't replace rules.** Something every agent must know still goes into `AGENTS.md`, a test or a decision record.
+
+Set it up once per computer, with `funes` 1.15.0 or newer and `jq` installed:
+
+```bash
+sh ~/code/agents-harness/plugins/harness/scripts/memory.sh setup
+```
+
+To opt a repo in, commit a `.harness/memory` file. To opt out, delete it. Saves are logged in `~/.harness-memory/save.log`. To delete the whole memory, delete `~/.harness-memory`.
+
 ## Install
 
 You need Claude Code, and `gh` logged in.
@@ -72,9 +89,11 @@ plugins/harness/
   agents/design-reviewer.md
   agents/implementer.md
   agents/reviewer.md
+  hooks/hooks.json                   saves sessions to the agents' memory
+  scripts/memory.sh                  its setup and its hook
   workflows/harness-review.yml       copy into each repo: sets harness/review
 ```
 
 ## Change it
 
-Work on a branch and open a pull request. Check the files first with `claude plugin validate .` and `claude plugin validate plugins/harness`. Keep rules about one repo out of here: they belong in that repo's `AGENTS.md`.
+Work on a branch and open a pull request. Check the files first with `claude plugin validate .` and `claude plugin validate plugins/harness`, and run `sh tests/memory.sh` after changing the memory script. Keep rules about one repo out of here: they belong in that repo's `AGENTS.md`.
